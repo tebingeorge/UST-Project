@@ -5,6 +5,7 @@ import com.simplemovie.entity.Show_details;
 import com.simplemovie.repository.BookingRepository;
 import com.simplemovie.repository.ShowRepository;
 import org.springframework.stereotype.Service;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -20,16 +21,30 @@ public class BookingService {
     }
 
     public Booking bookTicket(Booking booking) {
-    	Show_details show = showRepo.findById(booking.getShow().getShowId()).orElseThrow();
 
+        // 1️⃣ Fetch FULL show from DB
+        Show_details show = showRepo.findById(
+                booking.getShow().getShowId()
+        ).orElseThrow(() -> new RuntimeException("Show not found"));
+
+        // 2️⃣ Validate seats
         if (booking.getSeatsBooked() > show.getAvailableSeats()) {
             throw new RuntimeException("Not enough seats available");
         }
 
-        show.setAvailableSeats(show.getAvailableSeats() - booking.getSeatsBooked());
+        // 3️⃣ Reduce available seats
+        show.setAvailableSeats(
+                show.getAvailableSeats() - booking.getSeatsBooked()
+        );
         showRepo.save(show);
 
+        // 4️⃣ 🔥 CRITICAL FIX: attach managed Show to Booking
+        booking.setShow(show);
+
+        // 5️⃣ Set booking date
         booking.setBookingDate(LocalDate.now());
+
+        // 6️⃣ Save booking
         return bookingRepo.save(booking);
     }
 
@@ -38,10 +53,16 @@ public class BookingService {
     }
 
     public void cancelBooking(Long bookingId) {
-        Booking booking = bookingRepo.findById(bookingId).orElseThrow();
+
+        Booking booking = bookingRepo.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
+
         Show_details show = booking.getShow();
 
-        show.setAvailableSeats(show.getAvailableSeats() + booking.getSeatsBooked());
+        // restore seats
+        show.setAvailableSeats(
+                show.getAvailableSeats() + booking.getSeatsBooked()
+        );
         showRepo.save(show);
 
         bookingRepo.deleteById(bookingId);
