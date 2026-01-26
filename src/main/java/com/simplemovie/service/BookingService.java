@@ -5,6 +5,8 @@ import com.simplemovie.entity.Show_details;
 import com.simplemovie.repository.BookingRepository;
 import com.simplemovie.repository.ShowRepository;
 import org.springframework.stereotype.Service;
+import com.simplemovie.exception.BookingNotFoundException;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -52,10 +54,15 @@ public class BookingService {
         return bookingRepo.findAll();
     }
 
+   
+
+    @Transactional
     public void cancelBooking(Long bookingId) {
 
         Booking booking = bookingRepo.findById(bookingId)
-                .orElseThrow(() -> new RuntimeException("Booking not found"));
+                .orElseThrow(() ->
+                        new BookingNotFoundException("Booking not found with id: " + bookingId)
+                );
 
         Show_details show = booking.getShow();
 
@@ -63,8 +70,8 @@ public class BookingService {
         show.setAvailableSeats(
                 show.getAvailableSeats() + booking.getSeatsBooked()
         );
-        showRepo.save(show);
 
-        bookingRepo.deleteById(bookingId);
+        showRepo.save(show);
+        bookingRepo.delete(booking);
     }
 }

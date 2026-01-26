@@ -5,6 +5,9 @@ import com.simplemovie.entity.Show_details;
 import com.simplemovie.repository.MovieRepository;
 import com.simplemovie.repository.ShowRepository;
 import org.springframework.stereotype.Service;
+import com.simplemovie.exception.MovieNotFoundException;
+import com.simplemovie.exception.ShowNotFoundException;
+
 
 import java.util.List;
 
@@ -37,7 +40,25 @@ public class ShowService {
         return repo.findAll();
     }
 
+
     public List<Show_details> getShowsByMovie(Long movieId) {
-        return repo.findByMovieMovieId(movieId);
+
+        // 1️⃣ Validate movie exists
+        movieRepo.findById(movieId)
+                .orElseThrow(() ->
+                        new MovieNotFoundException("Movie not found with id: " + movieId)
+                );
+
+        // 2️⃣ Fetch shows
+        List<Show_details> shows = repo.findByMovieMovieId(movieId);
+
+        // 3️⃣ Handle no shows
+        if (shows.isEmpty()) {
+            throw new ShowNotFoundException(
+                    "No shows available for movie id: " + movieId
+            );
+        }
+
+        return shows;
     }
 }
